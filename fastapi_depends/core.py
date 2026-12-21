@@ -58,7 +58,8 @@ async def solve_dependencies(
 ) -> SolvedDependencies:
     dep_values: DepValues = {}
 
-    dependency_cache = {}
+    if dependency_cache is None:
+        dependency_cache = {}
     for sub_dependant in dependant.dependencies:
         # dependencies are solved one by one: order matters for the cache and the exit stack
         solved = await _solve_sub_dependant(  # noqa: WPS476

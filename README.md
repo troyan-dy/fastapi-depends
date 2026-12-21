@@ -1,28 +1,40 @@
 # fastapi-depends
 
-You can use your FastAPI dependencies not only in FastAPI applications
+[![CI](https://github.com/troyan-dy/fastapi-depends/actions/workflows/ci.yml/badge.svg)](https://github.com/troyan-dy/fastapi-depends/actions/workflows/ci.yml)
+[![PyPI version](https://img.shields.io/pypi/v/fastapi-depends.svg)](https://pypi.org/project/fastapi-depends/)
+[![Python versions](https://img.shields.io/pypi/pyversions/fastapi-depends.svg)](https://pypi.org/project/fastapi-depends/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-[PYPI](https://pypi.org/project/fastapi-depends/)
+Use your FastAPI dependencies outside of FastAPI applications (workers, CLI scripts, message consumers, scheduled tasks, etc.).
+
+- Supports **Python 3.11+** and **FastAPI 0.162+**
+- Works with `async`, sync, generator, and async generator (`yield`) dependencies
+- Supports nested dependencies, per-call dependency caching (`use_cache`), and `Request.app` access via `DepContainer`
+- Ships with `py.typed` type annotations
 
 ## Install
-
-pip
 
 ```bash
 pip install fastapi-depends
 ```
 
-poetry
+With Poetry:
 
 ```bash
 poetry add fastapi-depends
+```
+
+With uv:
+
+```bash
+uv add fastapi-depends
 ```
 
 ## Usage
 
 ### Simple
 
-Simple example for calling dependencies, without binding to `fastapi.Request` object
+Call FastAPI dependencies directly without binding to a `fastapi.Request` object:
 
 ```python
 import asyncio
@@ -32,24 +44,23 @@ from fastapi import Depends
 from fastapi_depends import inject
 
 
-async def str_dep():
+async def str_dep() -> str:
     return "str_dep"
 
 
 @inject
-async def main(pos_value: str, regular_value: str, str_dep=Depends(str_dep)):
+async def main(pos_value: str, regular_value: str, str_dep: str = Depends(str_dep)):
     return (pos_value, regular_value, str_dep)
 
 
 if __name__ == "__main__":
     result = asyncio.run(main("pos_value", regular_value="regular_value"))
     print(f"{result=}")
-
 ```
 
 ### With your application
 
-Example of getting a `fastapi.Request` object with one property `app`
+Provide a `fastapi.Request`-compatible object with an `app` attribute using `DepContainer`:
 
 ```python
 import asyncio
@@ -61,17 +72,17 @@ from fastapi_depends import DepContainer
 container = DepContainer()
 
 
-async def str_dep(request: Request):
+async def str_dep(request: Request) -> str:
     return request.app.app_value
 
 
 @container.inject
-async def main(pos_value: str, regular_value: str, str_dep=Depends(str_dep)):
+async def main(pos_value: str, regular_value: str, str_dep: str = Depends(str_dep)):
     return (pos_value, regular_value, str_dep)
 
 
 class MyApp:
-    def __init__(self, app_value):
+    def __init__(self, app_value: str) -> None:
         self.app_value = app_value
 
 
@@ -81,12 +92,11 @@ container.setup_app(app)
 if __name__ == "__main__":
     result = asyncio.run(main("pos_value", regular_value="regular_value"))
     print(f"{result=}")
-
 ```
 
-### Register the method in your application
+### Register a callback by key
 
-An example similar to the previous one, but only for a method you can specify a key with which it will be written in `DepContainer.callback_map`
+Similar to `@container.inject`, while also storing the wrapped callback in `DepContainer.callback_map`:
 
 ```python
 import asyncio
@@ -96,7 +106,7 @@ from fastapi import Depends, Request
 from fastapi_depends import DepContainer
 
 
-async def str_dep(request: Request):
+async def str_dep(request: Request) -> str:
     return request.app.app_value
 
 
@@ -104,12 +114,12 @@ container = DepContainer()
 
 
 @container.register("my_key")
-async def main(pos_value: str, regular_value: str, str_dep=Depends(str_dep)):
+async def main(pos_value: str, regular_value: str, str_dep: str = Depends(str_dep)):
     return (pos_value, regular_value, str_dep)
 
 
 class MyApp:
-    def __init__(self, app_value):
+    def __init__(self, app_value: str) -> None:
         self.app_value = app_value
 
 
@@ -119,6 +129,16 @@ container.setup_app(app)
 if __name__ == "__main__":
     result = asyncio.run(container.callback_map["my_key"]("pos_value", regular_value="regular_value"))
     print(f"{result=}")
+```
 
+## Development
 
+```bash
+poetry install
+poetry run black --check .
+poetry run isort --check-only .
+poetry run flake8
+poetry run mypy fastapi_depends
+poetry run pytest
+poetry run python -m examples
 ```

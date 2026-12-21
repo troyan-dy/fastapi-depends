@@ -1,6 +1,5 @@
+from functools import wraps
 from typing import Any, Callable
-
-from fastapi import FastAPI
 
 from fastapi_depends.core import FuncType, get_values
 from fastapi_depends.fake_request import FakeRequest
@@ -14,19 +13,19 @@ class DepContainer:
     def callback_map(self) -> dict[str, FuncType]:
         return self._key_func_map
 
-    def setup_app(self, app: FastAPI) -> None:
+    def setup_app(self, app: Any) -> None:
         self.request = FakeRequest(app=app)
 
     def inject(self, func: FuncType) -> FuncType:
+        @wraps(func)
         async def wrapper(*args: Any, **kwargs: Any) -> Any:
-            dep_values = await get_values(func, request=self.request)
+            request = FakeRequest(app=self.request.app)
+            dep_values = await get_values(func, request=request)
             kwargs = {**kwargs, **dep_values}
             try:
                 return await func(*args, **kwargs)
-            except Exception:
-                raise
             finally:
-                await self.request.scope["func_stack"].__aexit__(None, None, None)
+                await request.scope["func_stack"].__aexit__(None, None, None)
 
         return wrapper
 

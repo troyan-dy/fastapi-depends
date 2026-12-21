@@ -6,6 +6,19 @@ authors = [{ name = "troyan-dy" }]
 license = "MIT"
 readme = "README.md"
 requires-python = ">=3.11"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Framework :: FastAPI",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Typing :: Typed",
+]
 dependencies = [
     "fastapi>=0.162.0",
 ]
@@ -19,11 +32,13 @@ documentation = "https://github.com/troyan-dy/fastapi-depends#readme"
 packages = [{ include = "fastapi_depends" }]
 
 [tool.poetry.group.dev.dependencies]
-black = "^26.10.1"
+black = "^26.12.0"
 isort = "^9.0.2"
-flake8 = "^7.4.1"
-mypy = "^2.4.0"
-wemake-python-styleguide = {version = ">=1.8.1", python = ">=3.11,<4.0"}
+flake8 = "^7.5.0"
+mypy = "^2.5.0"
+pytest = "^9.2.0"
+pytest-asyncio = "^1.5.0"
+wemake-python-styleguide = {version = ">=1.9.1", python = ">=3.11,<4.0"}
 
 
 [build-system]
@@ -60,3 +75,8 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = "tests.*"
 ignore_errors = true
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
